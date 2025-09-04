@@ -104,7 +104,8 @@ class Retrieval:
         input: Annotated[str, "The user question"],
         apim_key: Annotated[str, "The key to access the apim endpoint"],
         # client_principal_id: Annotated[str, "The user client principal id"]
-        security_ids: Annotated[str, "Comma separated list string with user security ids"]
+        security_ids: Annotated[str, "Comma separated list string with user security ids"],
+        domain: Annotated[str, "Optional domain filter (HR/IT)"] = ""
     ) -> Annotated[str, "the output is a string with the search results"]:
         search_results = []
         search_query = input
@@ -112,7 +113,19 @@ class Retrieval:
         search_filter = (
                             f"metadata_security_id/any(g:search.in(g, '{security_ids}')) "
                             f"or not metadata_security_id/any()"
-                        )        
+                        )
+        # Apply domain filter if provided
+        try:
+            if domain:
+                domain_value = str(domain).strip()
+                if domain_value.upper() in ["HR", "IT"]:
+                    # Group security filter and AND with domain filter
+                    search_filter = f"({search_filter}) and domain eq '{domain_value.upper()}'"
+                    logging.info(f"[sk_retrieval] applying domain filter: {domain_value.upper()}")
+                else:
+                    logging.info(f"[sk_retrieval] ignoring unsupported domain value: '{domain_value}'")
+        except Exception as _:
+            logging.warning("[sk_retrieval] failed to apply domain filter; proceeding without it.")        
         try:
             async with ChainedTokenCredential(
                 ManagedIdentityCredential(),

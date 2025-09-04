@@ -1,0 +1,6 @@
+{
+  "name": "QuestionClassifier",
+  "description": "Classifies user questions as HR or IT domain.",
+  "inputs": ["question"],
+  "outputs": ["domain"]
+}

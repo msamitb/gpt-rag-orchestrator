@@ -213,6 +213,13 @@ async def get_answer(history, security_ids,conversation_id):
             response_time = round(time.time() - start_time,2)
             logging.info(f"[code_orchest] finished checking intents: {intents}. {response_time} seconds.")
 
+            # Step 4: Classify question domain using native function
+            from orc.plugins.QuestionClassifier.native_function import QuestionClassifierNative
+            classifier = QuestionClassifierNative()
+            domain = await classifier.QuestionClassifierNative(ask)
+            arguments["domain"] = domain
+            logging.info(f"[code_orchest_domain] classified domain - 2: {domain}")
+
             # Handle question answering intent
             if set(intents).intersection({"follow_up", "question_answering"}):         
     
@@ -222,7 +229,15 @@ async def get_answer(history, security_ids,conversation_id):
                 #run search retrieval function
                 retrievalPlugin= await retrievalPluginTask
                 if(SEARCH_RETRIEVAL):
-                    search_function_result = await kernel.invoke(retrievalPlugin["VectorIndexRetrieval"], KernelArguments(input=search_query,apim_key=apim_key,security_ids=security_ids))
+                    search_function_result = await kernel.invoke(
+                        retrievalPlugin["VectorIndexRetrieval"],
+                        KernelArguments(
+                            input=search_query,
+                            apim_key=apim_key,
+                            security_ids=security_ids,
+                            domain=domain if domain in ["HR", "IT"] else None
+                        )
+                    )
                     formatted_sources = search_function_result.value[:100].replace('\n', ' ')
                     escaped_sources = escape_xml_characters(search_function_result.value)
                     search_sources=escaped_sources

@@ -1,0 +1,4 @@
+Classify the following user question as either "HR" or "IT" domain. Return only the domain name.
+
+Question: {{question}}
+Domain:
